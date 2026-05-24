@@ -36,7 +36,7 @@ export default function Home() {
     try {
 
       const response = await axios.post(
-        "http://127.0.0.1:5050/analyze",
+        "https://truthlens-backend-97ew.onrender.com/analyze",
         formData,
         {
           headers: {
