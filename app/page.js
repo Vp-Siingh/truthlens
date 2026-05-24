@@ -7,30 +7,51 @@ export default function Home() {
 
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState(null)
-  const [result, setResult] = useState("")
+
+  const [ocrText, setOcrText] = useState("")
+  const [analysis, setAnalysis] = useState("")
+
   const [loading, setLoading] = useState(false)
+
+  // =========================================
+  // HANDLE IMAGE SELECTION
+  // =========================================
 
   const handleFileChange = (e) => {
 
     const selectedFile = e.target.files[0]
 
+    if (!selectedFile) return
+
     setFile(selectedFile)
 
-    if (selectedFile) {
-      setPreview(URL.createObjectURL(selectedFile))
-    }
+    setPreview(
+      URL.createObjectURL(selectedFile)
+    )
+
+    // Reset previous results
+
+    setOcrText("")
+    setAnalysis("")
   }
+
+  // =========================================
+  // IMAGE ANALYSIS
+  // =========================================
 
   const uploadImage = async () => {
 
     if (!file) {
-      alert("Please select image")
+
+      alert("Please select an image")
+
       return
     }
 
     setLoading(true)
 
     const formData = new FormData()
+
     formData.append("file", file)
 
     try {
@@ -41,21 +62,43 @@ export default function Home() {
         {
           headers: {
             "Content-Type": "multipart/form-data"
-          }
+          },
+          timeout: 120000
         }
       )
 
-      setResult(response.data.result)
+      setOcrText(
+        response.data.ocr_text || "No text detected."
+      )
+
+      setAnalysis(
+        response.data.result || "No analysis available."
+      )
 
     } catch (error) {
 
       console.error(error)
-      alert("Analysis failed")
 
+      if (error.code === "ECONNABORTED") {
+
+        alert(
+          "Server is taking too long to respond. Render free tier may be waking up. Please try again."
+        )
+
+      } else {
+
+        alert(
+          "Analysis failed. Please try again."
+        )
+      }
     }
 
     setLoading(false)
   }
+
+  // =========================================
+  // UI
+  // =========================================
 
   return (
 
@@ -63,23 +106,28 @@ export default function Home() {
 
       {/* HERO */}
 
-      <h1 className="text-6xl font-extrabold mb-4 text-center">
-        TruthLens
-      </h1>
+      <div className="text-center max-w-3xl">
 
-      <p className="text-gray-400 text-center max-w-2xl mb-12 text-lg">
-        AI-powered misleading claim detector for products,
-        advertisements, supplements, and scam marketing.
-      </p>
+        <h1 className="text-6xl font-extrabold mb-6">
+          TruthLens
+        </h1>
+
+        <p className="text-zinc-400 text-lg leading-8">
+          AI-powered misleading claim detector for
+          advertisements, supplements, products,
+          fake urgency tactics, and scam marketing.
+        </p>
+
+      </div>
 
       {/* UPLOAD CARD */}
 
-      <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 w-full max-w-2xl shadow-2xl">
+      <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 w-full max-w-2xl shadow-2xl mt-12">
 
         <input
           type="file"
           onChange={handleFileChange}
-          className="mb-6"
+          className="mb-6 w-full"
         />
 
         {/* IMAGE PREVIEW */}
@@ -89,32 +137,61 @@ export default function Home() {
           <img
             src={preview}
             alt="preview"
-            className="rounded-2xl mb-6 max-h-96 w-full object-cover"
+            className="rounded-2xl mb-6 max-h-96 w-full object-cover border border-zinc-700"
           />
 
         )}
 
+        {/* ANALYZE BUTTON */}
+
         <button
           onClick={uploadImage}
-          className="bg-white text-black px-6 py-4 rounded-2xl font-bold w-full hover:opacity-80 transition"
+          disabled={loading}
+          className="bg-white text-black px-6 py-4 rounded-2xl font-bold w-full hover:opacity-80 transition disabled:opacity-50"
         >
-          {loading ? "Analyzing..." : "Analyze Image"}
+
+          {loading
+            ? "Analyzing..."
+            : "Analyze Image"}
+
         </button>
 
       </div>
 
-      {/* RESULT CARD */}
+      {/* OCR TEXT */}
 
-      {result && (
+      {ocrText && (
 
-        <div className="mt-10 bg-zinc-900 border border-zinc-800 rounded-3xl p-8 max-w-2xl w-full shadow-2xl whitespace-pre-wrap">
+        <div className="mt-10 bg-zinc-900 border border-zinc-800 rounded-3xl p-8 max-w-4xl w-full shadow-2xl">
+
+          <h2 className="text-3xl font-bold mb-6">
+            📄 Extracted OCR Text
+          </h2>
+
+          <div className="text-zinc-300 whitespace-pre-wrap leading-8">
+
+            {ocrText}
+
+          </div>
+
+        </div>
+
+      )}
+
+      {/* ANALYSIS */}
+
+      {analysis && (
+
+        <div className="mt-10 bg-zinc-900 border border-zinc-800 rounded-3xl p-8 max-w-4xl w-full shadow-2xl">
 
           <h2 className="text-3xl font-bold mb-6">
             🔍 TruthLens Analysis
           </h2>
 
-          <div className="text-gray-200 leading-8">
-            {result}
+          <div className="text-zinc-200 whitespace-pre-wrap leading-8">
+
+            {analysis}
+
           </div>
 
         </div>
